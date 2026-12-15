@@ -1,3 +1,4 @@
+import { t } from "../i18n.js";
 import { practiceBox } from "./learn.js";
 // List ("see all"), browse (all categories), category page, search, library.
 
@@ -11,14 +12,14 @@ export async function list({ view, query }) {
   let f = {};
   try { f = JSON.parse(query.get("f") || "{}"); } catch {}
   f.sort = f.sort || "new";
-  const title = query.get("t") || "Vulnerabilities";
+  const title = query.get("t") || t("search.vulns");
   view.className = "view";
   view.innerHTML = String(html`
-    <div style="padding:10px 0 4px"><div class="eyebrow">Collection</div><h1 class="h-xl" style="font-size:44px">${title}</h1>
+    <div style="padding:10px 0 4px"><div class="eyebrow">${t("search.collection")}</div><h1 class="h-xl" style="font-size:44px">${title}</h1>
     <div class="muted" id="l-total" style="margin-top:6px">&nbsp;</div></div>
     <div id="l-f">${filterBar(f)}</div><div id="l-t"></div>`);
   const load = () => infiniteTracks($("#l-t", view), (offset, limit) => invoke("list", { filters: f, offset, limit }), {
-    onTotal: (t) => ($("#l-total", view).textContent = `${fmtNum(t)} vulnerabilities`),
+    onTotal: (count) => ($("#l-total", view).textContent = t("stats.count", { count: fmtNum(count) })),
   });
   wireFilters($("#l-f", view), f, () => {
     history.replaceState(null, "", `#/list?f=${encodeURIComponent(JSON.stringify(f))}&t=${encodeURIComponent(title)}`);
@@ -29,16 +30,16 @@ export async function list({ view, query }) {
 }
 
 // ------------------------------------------------------------------ browse
-export const GROUPS = [
-  ["domain", "CTF & pentest domains", "Where the bug lives — the categories CTF boards and engagements are organised by"],
-  ["class", "Bug classes", "What went wrong — from SQL injection to use-after-free"],
-  ["lang", "Languages & runtimes", "The language of the vulnerable code, from C to Solidity"],
+const browseGroups = () => [
+  ["domain", t("browse.domains"), t("browse.domainsDesc")],
+  ["class", t("nav.classes"), t("browse.classesDesc")],
+  ["lang", t("browse.lang"), t("browse.langDesc")],
 ];
 
 export function tile(k) {
   return html`<div class="tile" data-cat="${k.slug}" title="${k.tagline}">
     <div class="bg" style="background:${gradient(k.hue, 50, 22)}"></div>
-    <b>${k.name}</b><small>${k.count ? fmtCompact(k.count) + " vulns" : "—"}${k.kev ? ` · ${fmtCompact(k.kev)} KEV` : ""}</small>
+    <b>${k.name}</b><small>${k.count ? t("stats.count", { count: fmtCompact(k.count) }) : "—"}${k.kev ? ` · ${fmtCompact(k.kev)} KEV` : ""}</small>
     <div class="art">${icon(k.icon)}</div>
   </div>`;
 }
@@ -46,10 +47,9 @@ export function tile(k) {
 export async function browse({ view }) {
   view.className = "view";
   view.innerHTML = String(html`
-    <div style="padding:10px 0 0"><div class="eyebrow">Browse</div><h1 class="h-xl" style="font-size:46px">All categories</h1>
-    <p class="lead" style="margin-top:8px">${store.cats.length} categories. Every vulnerability is classified automatically from its CWE weaknesses,
-      affected products (CPE), package ecosystems, exploit metadata and description — most belong to several.</p></div>
-    ${GROUPS.map(([g, t, s]) => {
+    <div style="padding:10px 0 0"><div class="eyebrow">${t("nav.browse")}</div><h1 class="h-xl" style="font-size:46px">${t("browse.all")}</h1>
+    <p class="lead" style="margin-top:8px">${t("browse.description", { count: store.cats.length })}</p></div>
+    ${browseGroups().map(([g, t, s]) => {
       const list = store.cats.filter((c) => c.group === g).sort((a, b) => b.count - a.count);
       return html`<div class="section-title"><h2>${t}</h2><span>${list.length} · ${s}</span></div><div class="tiles">${list.map(tile)}</div>`;
     })}`);
@@ -78,14 +78,14 @@ export async function category({ view, params, query, isCurrent }) {
         <div class="eyebrow" style="color:rgba(255,255,255,.8)">${k.group === "lang" ? "Language" : k.group === "class" ? "Bug class" : "Domain"}</div>
         <div class="title">${k.name}</div>
         <div class="line" style="font-size:15px">${k.tagline}</div>
-        <div class="line"><b>${fmtNum(s.total)} vulnerabilities</b><span class="dotsep"></span>${fmtNum(s.kev)} exploited in the wild<span class="dotsep"></span>${fmtNum(s.exploits)} with public exploits<span class="dotsep"></span>${fmtNum(s.msf)} Metasploit<span class="dotsep"></span>${fmtNum(s.this_year)} this year</div>
+        <div class="line"><b>${t("stats.count", { count: fmtNum(s.total) })}</b><span class="dotsep"></span>${fmtNum(s.kev)} exploited in the wild<span class="dotsep"></span>${fmtNum(s.exploits)} with public exploits<span class="dotsep"></span>${fmtNum(s.msf)} Metasploit<span class="dotsep"></span>${fmtNum(s.this_year)} this year</div>
       </div>
     </div>
     <div class="under-hero" style="--hero-fade:linear-gradient(180deg, hsl(${k.hue} 45% 18% / .55), transparent)">
       <div class="actions">
-        <button class="play" id="c-play" title="Open the hottest one">${icon("lucide:play")}</button>
+        <button class="play" id="c-play" title="${"Open the hottest one"}">${icon("lucide:play")}</button>
         <button class="btn" id="c-kev">${icon("lucide:flame")}Exploited only</button>
-        <button class="btn" id="c-msf">${icon("lucide:crosshair")}Metasploit-ready</button>
+        <button class="btn" id="c-msf">${icon("lucide:crosshair")}${t("home.msf")}</button>
       </div>
       <div style="padding:0 28px">
         <div class="cols" style="margin:8px 0 26px">
@@ -132,8 +132,8 @@ export async function search({ view, query, isCurrent }) {
   if (input && document.activeElement !== input) input.value = q;
   view.className = "view";
   if (!q) {
-    view.innerHTML = String(html`<div style="padding-top:8px"><h1 class="h-m" style="margin-bottom:14px">Browse all</h1>
-      ${GROUPS.map(([g, t]) => html`<div class="section-title"><h2 style="font-size:19px">${t}</h2></div>
+    view.innerHTML = String(html`<div style="padding-top:8px"><h1 class="h-m" style="margin-bottom:14px">${t("search.all")}</h1>
+      ${browseGroups().map(([g, t]) => html`<div class="section-title"><h2 style="font-size:19px">${t}</h2></div>
         <div class="tiles">${store.cats.filter((c) => c.group === g).sort((a, b) => b.count - a.count).map(tile)}</div>`)}</div>`);
     view.addEventListener("click", (e) => { const t = e.target.closest("[data-cat]"); if (t) go("/c/" + t.dataset.cat); });
     return;
@@ -147,19 +147,19 @@ export async function search({ view, query, isCurrent }) {
     if (!isCurrent()) return;
     const top = rows[0];
     $("#s-r", view).innerHTML = String(html`
-      ${cats.length ? html`<div class="section-title" style="margin-top:4px"><h2 style="font-size:20px">Categories</h2></div><div class="tiles" style="margin-bottom:10px">${cats.map(tile)}</div>` : ""}
+      ${cats.length ? html`<div class="section-title" style="margin-top:4px"><h2 style="font-size:20px">${t("search.categories")}</h2></div><div class="tiles" style="margin-bottom:10px">${cats.map(tile)}</div>` : ""}
       ${top ? html`
         <div class="cols" style="grid-template-columns:minmax(300px,420px) minmax(0,1fr);margin-top:14px">
-          <div><div class="section-title" style="margin-top:0"><h2 style="font-size:20px">Top result</h2></div>
+          <div><div class="section-title" style="margin-top:0"><h2 style="font-size:20px">${t("search.top")}</h2></div>
             <div class="card" data-id="${top.id}" style="padding:20px;background:var(--panel-2)">
               <div style="display:flex;gap:18px;align-items:center"><div class="cv" style="width:110px;flex:none">${cover(top)}</div>
               <div style="min-width:0"><div class="mono faint" style="font-size:12px">${top.id}</div><div style="font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15">${top.title}</div>
               <div class="muted" style="font-size:13px;margin-top:6px">${[top.vendor, top.product].filter(Boolean).join(" · ")}</div></div></div>
               <p class="desc s" style="margin-top:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${top.summary}</p>
             </div></div>
-          <div style="min-width:0"><div class="section-title" style="margin-top:0"><h2 style="font-size:20px">Vulnerabilities</h2><span>${fmtNum(rows.length)}${rows.length >= 300 ? "+" : ""} results</span></div>
+          <div style="min-width:0"><div class="section-title" style="margin-top:0"><h2 style="font-size:20px">${t("search.vulns")}</h2><span>${t("search.results", { count: fmtNum(rows.length) + (rows.length >= 300 ? "+" : "") })}</span></div>
             ${trackTable(rows.slice(0, 300))}</div>
-        </div>` : html`<div class="empty">${icon("lucide:search-x")}<b>No results for “${q}”</b>Try a CVE id, a product, a vendor or a bug class.</div>`}`);
+        </div>` : html`<div class="empty">${icon("lucide:search-x")}<b>${t("search.none", { query: q })}</b>${t("search.try")}</div>`}`);
   };
   wireFilters($("#s-f", view), f, run);
   wireCards($("#s-r", view));
@@ -171,14 +171,14 @@ export async function search({ view, query, isCurrent }) {
 export async function library({ view, query }) {
   const tab = query.get("tab") || "saved";
   const data = await invoke("library");
-  const tabs = [["saved", "Saved", "lucide:bookmark"], ["notes", "With notes", "lucide:notebook-pen"], ["history", "History", "lucide:history"]];
+  const tabs = [["saved", t("nav.saved"), "lucide:bookmark"], ["notes", t("library.notes"), "lucide:notebook-pen"], ["history", t("library.history"), "lucide:history"]];
   const rows = data[tab] || [];
   view.className = "view";
   view.innerHTML = String(html`
-    <div style="padding:10px 0 4px"><div class="eyebrow">Your library</div><h1 class="h-xl" style="font-size:44px">Library</h1></div>
+    <div style="padding:10px 0 4px"><div class="eyebrow">${t("library.yours")}</div><h1 class="h-xl" style="font-size:44px">${t("nav.library")}</h1></div>
     <div class="filters">${tabs.map(([k, l, i]) => html`<button class="chipf ${k === tab ? "on" : ""}" data-tab="${k}">${icon(i)}${l}<span class="mono faint">${data[k].length}</span></button>`)}</div>
-    ${rows.length ? trackTable(rows) : html`<div class="empty">${icon(tabs.find((t) => t[0] === tab)[2])}<b>Nothing here yet</b>
-      ${tab === "saved" ? "Save vulnerabilities with the bookmark button on their page." : tab === "notes" ? "Write notes on any vulnerability page — they stay local." : "Vulnerabilities you open appear here."}</div>`}`);
+    ${rows.length ? trackTable(rows) : html`<div class="empty">${icon(tabs.find((t) => t[0] === tab)[2])}<b>${t("common.empty")}</b>
+      ${tab === "saved" ? t("library.saveHint") : tab === "notes" ? t("library.noteHint") : t("library.historyHint")}</div>`}`);
   $$("[data-tab]", view).forEach((b) => (b.onclick = () => go("/library?tab=" + b.dataset.tab)));
   wireCards(view);
 }

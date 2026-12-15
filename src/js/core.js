@@ -101,9 +101,9 @@ export function toast(msg) {
   clearTimeout(toastT);
   toastT = setTimeout(() => t.classList.remove("on"), 1900);
 }
-export async function copy(text, what = "Copied to clipboard") {
+export async function copy(text, what = t("common.copied")) {
   try { await navigator.clipboard.writeText(text); toast(what); }
-  catch { toast("Clipboard not available"); }
+  catch { toast(t("common.noClipboard")); }
 }
 export function modal(title, body, { wide = true } = {}) {
   const bg = document.createElement("div");
@@ -147,7 +147,7 @@ export async function render() {
         await r.handler({ params: m.slice(1).map(decodeURIComponent), query, view, isCurrent: () => seq === renderSeq });
       } catch (e) {
         console.error(e);
-        if (seq === renderSeq) view.innerHTML = html`<div class="empty">${icon("lucide:triangle-alert")}<b>Something went wrong</b>${String(e)}</div>`;
+        if (seq === renderSeq) view.innerHTML = html`<div class="empty">${icon("lucide:triangle-alert")}<b>${t("common.error")}</b>${String(e)}</div>`;
       }
       if (seq === renderSeq && !sessionStorage.getItem("keep-scroll")) scroller.scrollTop = 0;
       sessionStorage.removeItem("keep-scroll");

@@ -1,7 +1,7 @@
 import { initLanguage, t } from "./i18n.js";
 // App shell: theme bridge, sidebar, top bar, sync "now playing" bar, routes, shortcuts.
 
-import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash } from "./core.js";
+import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtDate, fmtNum, fmtCompact, ago, esc, parseHash } from "./core.js";
 import { cover, gradient } from "./ui.js";
 import { home } from "./views/home.js";
 import { list, browse, category, search, library } from "./views/lists.js";
@@ -46,7 +46,7 @@ function shell() {
   <div class="app">
     <aside class="side">
       <div class="panel">
-        <div class="brand"><div class="logo">${icon("lucide:shield-half", "l")}</div><div><b>CVEDeck</b><small>vulnerability library</small></div></div>
+        <div class="brand"><div class="logo">${icon("lucide:shield-half", "l")}</div><div><b>CVEDeck</b><small>${t("nav.brand")}</small></div></div>
         <nav class="nav" id="nav">
           <a href="#/home" data-r="/home">${icon("lucide:house")}<span>${t("nav.home")}</span></a>
           <a href="#/search" data-r="/search">${icon("lucide:search")}<span>${t("nav.search")}</span></a>
@@ -58,30 +58,30 @@ function shell() {
         </nav>
       </div>
       <div class="panel lib">
-        <div class="lib-head"><span>Quick access</span>${icon("lucide:pin")}</div>
+        <div class="lib-head"><span>${t("nav.quick")}</span>${icon("lucide:pin")}</div>
         <div class="lib-tabs" id="lib-tabs">
-          <button class="pill on" data-g="pinned">Domains</button><button class="pill" data-g="class">Bug classes</button><button class="pill" data-g="lang">Languages</button><button class="pill" data-g="saved">Saved</button>
+          <button class="pill on" data-g="pinned">${t("nav.domains")}</button><button class="pill" data-g="class">${t("nav.classes")}</button><button class="pill" data-g="lang">${t("nav.languages")}</button><button class="pill" data-g="saved">${t("nav.saved")}</button>
         </div>
         <div class="lib-list" id="lib-list"></div>
       </div>
     </aside>
     <main class="main"><div class="scroller" id="scroller">
       <div class="topbar" id="topbar">
-        <button class="round" id="back" title="Back (Alt+←)">${icon("lucide:chevron-left")}</button>
-        <button class="round" id="fwd" title="Forward (Alt+→)">${icon("lucide:chevron-right")}</button>
-        <label class="search-box">${icon("lucide:search")}<input id="search" placeholder="CVE id, product, vendor, bug class, language…" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+        <button class="round" id="back" title="${t("nav.back")}">${icon("lucide:chevron-left")}</button>
+        <button class="round" id="fwd" title="${t("nav.forward")}">${icon("lucide:chevron-right")}</button>
+        <label class="search-box">${icon("lucide:search")}<input id="search" placeholder="${t("nav.placeholder")}" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
         <span class="grow"></span>
-        <button class="top-chip" id="top-sync" title="Sync now">${icon("lucide:refresh-cw", "s")}<span>Sync</span></button>
-        <button class="top-chip ask-btn" id="top-ask" title="Ask CVEDeck (Ctrl+J)">${icon("lucide:sparkles", "s")}<span>Ask</span></button>
+        <button class="top-chip" id="top-sync" title="${t("sync.now")}">${icon("lucide:refresh-cw", "s")}<span>${t("sync.label")}</span></button>
+        <button class="top-chip ask-btn" id="top-ask" title="${t("nav.askHint")}">${icon("lucide:sparkles", "s")}<span>${t("nav.ask")}</span></button>
       </div>
       <div id="view" class="view"></div>
     </div></main>
     <footer class="bar" id="bar">
-      <div class="now"><div class="art" id="b-art">${icon("lucide:database")}</div><div style="min-width:0"><b id="b-t">CVEDeck</b><span id="b-s">Local library</span></div></div>
+      <div class="now"><div class="art" id="b-art">${icon("lucide:database")}</div><div style="min-width:0"><b id="b-t">CVEDeck</b><span id="b-s">${t("nav.local")}</span></div></div>
       <div class="mid">
-        <div class="ctrl"><button class="sm" id="b-full" title="Full rebuild">${icon("lucide:database-zap")}</button>
-          <button class="main-b" id="b-go" title="Sync now">${icon("lucide:refresh-cw")}</button>
-          <button class="sm" id="b-stop" title="Cancel sync">${icon("lucide:square")}</button></div>
+        <div class="ctrl"><button class="sm" id="b-full" title="${t("sync.rebuild")}">${icon("lucide:database-zap")}</button>
+          <button class="main-b" id="b-go" title="${t("sync.now")}">${icon("lucide:refresh-cw")}</button>
+          <button class="sm" id="b-stop" title="${t("sync.cancel")}">${icon("lucide:square")}</button></div>
         <div class="prog"><span id="b-l"></span><div class="tr" id="b-tr"><i style="width:0%"></i></div><span id="b-r"></span></div>
       </div>
       <div class="right" id="b-stats"></div>
@@ -97,7 +97,7 @@ async function renderLib() {
   if (libGroup === "saved") {
     const lib = await invoke("library");
     el.innerHTML = lib.saved.length ? lib.saved.map((c) => String(html`<div class="lib-item" data-id="${c.id}"><div class="thumb">${cover(c)}</div><div class="t"><b>${c.title}</b><span class="mono">${c.id}</span></div></div>`)).join("")
-      : String(html`<div class="faint" style="padding:12px;font-size:13px">Saved vulnerabilities appear here.</div>`);
+      : String(html`<div class="faint" style="padding:12px;font-size:13px">${t("nav.empty")}</div>`);
     return;
   }
   let cats = libGroup === "pinned" ? PINNED.map((s) => store.catMap.get(s)).filter(Boolean) : store.cats.filter((c) => c.group === libGroup).sort((a, b) => b.count - a.count);
@@ -108,7 +108,7 @@ async function renderLib() {
   const cur = parseHash().path;
   el.innerHTML = cats.map((k) => String(html`<div class="lib-item ${cur === "/c/" + k.slug ? "on" : ""}" data-cat="${k.slug}">
     <div class="thumb" style="background:${gradient(k.hue)};display:grid;place-items:center;color:#fff">${icon(k.icon)}</div>
-    <div class="t"><b>${k.name}</b><span>${fmtNum(k.count)} vulnerabilities${k.kev ? ` · ${fmtNum(k.kev)} exploited` : ""}</span></div></div>`)).join("");
+    <div class="t"><b>${k.name}</b><span>${t("stats.count", { count: fmtNum(k.count) })}${k.kev ? ` · ${t("stats.exploited", { count: fmtNum(k.kev) })}` : ""}</span></div></div>`)).join("");
 }
 
 // ---------------------------------------------------------------- sync bar
@@ -118,12 +118,12 @@ async function refreshStats() {
   if (!lastStats) return;
   store.stats = lastStats;
   $("#b-stats").innerHTML = String(html`
-    <div class="stat"><b>${fmtCompact(lastStats.total)}</b><span>vulns</span></div>
-    <div class="stat"><b style="color:var(--red)">${fmtCompact(lastStats.kev)}</b><span>exploited</span></div>
-    <div class="stat"><b>${fmtCompact(lastStats.with_exploit)}</b><span>w/ exploit</span></div>`);
+    <div class="stat"><b>${fmtCompact(lastStats.total)}</b><span>${t("stats.vulns")}</span></div>
+    <div class="stat"><b style="color:var(--red)">${fmtCompact(lastStats.kev)}</b><span>${t("stats.kev")}</span></div>
+    <div class="stat"><b>${fmtCompact(lastStats.with_exploit)}</b><span>${t("stats.public")}</span></div>`);
   if (!syncRunning) {
-    $("#b-t").textContent = lastStats.total ? "Library up to date" : "Library empty";
-    $("#b-s").textContent = lastStats.last_sync ? `Last sync ${ago(lastStats.last_sync)} · newest ${lastStats.newest?.slice(0, 10) || "—"}` : "Run the first sync to build your library";
+    $("#b-t").textContent = lastStats.total ? t("sync.current") : t("sync.empty");
+    $("#b-s").textContent = lastStats.last_sync ? t("sync.summary", { time: ago(lastStats.last_sync), date: fmtDate(lastStats.newest) || "—" }) : t("sync.first");
   }
 }
 let syncRunning = false;
@@ -135,7 +135,7 @@ function onSync(s) {
   art.innerHTML = String(icon(s.running ? "lucide:loader-circle" : s.errors?.length ? "lucide:triangle-alert" : "lucide:database"));
   const tr = $("#b-tr");
   if (s.running) {
-    $("#b-t").textContent = `Syncing · ${s.stage}`;
+    $("#b-t").textContent = t("sync.running", { stage: s.stage });
     $("#b-s").textContent = s.detail || "…";
     $("#b-l").textContent = `${s.step}/${s.steps}`;
     $("#b-r").textContent = s.frac >= 0 ? Math.round(s.frac * 100) + "%" : "";
@@ -147,13 +147,13 @@ function onSync(s) {
     $("#b-l").textContent = "";
     $("#b-r").textContent = "";
     if (s.finished) {
-      $("#b-t").textContent = s.errors?.length ? "Sync finished with warnings" : "Sync complete";
+      $("#b-t").textContent = s.errors?.length ? t("sync.warning") : t("sync.complete");
       $("#b-s").textContent = s.errors?.length ? s.errors.join(" · ") : (s.log || []).slice(-1)[0] || "";
       $("#b-s").title = [...(s.log || []), ...(s.errors || [])].join("\n");
     }
   }
   $("#b-go").disabled = s.running;
-  $("#top-sync").innerHTML = String(s.running ? html`<span class="loader" style="width:13px;height:13px"></span><span>${s.stage}</span>` : html`${icon("lucide:refresh-cw", "s")}<span>Sync</span>`);
+  $("#top-sync").innerHTML = String(s.running ? html`<span class="loader" style="width:13px;height:13px"></span><span>${s.stage}</span>` : html`${icon("lucide:refresh-cw", "s")}<span>${t("sync.label")}</span>`);
 }
 
 // ---------------------------------------------------------------- boot
@@ -240,7 +240,7 @@ async function boot() {
   // sync
   $("#b-go").onclick = () => invoke("sync_start", { full: false });
   $("#top-sync").onclick = () => invoke("sync_start", { full: false });
-  $("#b-full").onclick = () => confirm("Re-download everything (full NVD history and all sources)? This takes a while.") && invoke("sync_start", { full: true });
+  $("#b-full").onclick = () => confirm(t("sync.confirm")) && invoke("sync_start", { full: true });
   $("#b-stop").onclick = () => invoke("sync_cancel");
   await listen("sync", (e) => onSync(e.payload));
   await listen("sync-done", async () => {

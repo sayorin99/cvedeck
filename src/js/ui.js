@@ -1,7 +1,9 @@
+import { t } from "./i18n.js";
 // Visual building blocks: generated cover art, cards, shelves, track lists, filters.
 
 import { html, raw, icon, iconId, esc, hash, cat, store, fmtDate, ago, pct, $, $$, go, fmtNum } from "./core.js";
 
+const SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
 export const SEV_COLOR = {
   CRITICAL: "var(--sev-critical)", HIGH: "var(--sev-high)", MEDIUM: "var(--sev-medium)",
   LOW: "var(--sev-low)", NONE: "var(--sev-none)", "": "var(--sev-none)",
@@ -60,13 +62,13 @@ export function catArt(k, size = "") {
 
 export function sevBadge(sev, score) {
   const s = sev || "NONE";
-  return html`<span class="sev ${s}">${score != null ? Number(score).toFixed(1) : ""} ${s === "NONE" ? "N/A" : s}</span>`;
+  return html`<span class="sev ${s}">${score != null ? Number(score).toFixed(1) : ""} ${SEVERITIES.includes(s) || s === "NONE" ? t("severity." + s) : s}</span>`;
 }
 
 export function card(c) {
   const who = c.product || c.vendor;
   return html`<div class="card" data-id="${c.id}" tabindex="0">
-    <div class="cv">${cover(c)}<button class="go" title="Open">${icon("lucide:arrow-right", "l")}</button></div>
+    <div class="cv">${cover(c)}<button class="go" title="${t("common.open")}">${icon("lucide:arrow-right", "l")}</button></div>
     <div class="tt" title="${c.title}">${c.title || c.id}</div>
     <div class="st"><span class="mono">${c.id}</span>${who ? html`<span class="dotsep"></span><span class="ell">${who}</span>` : ""}</div>
   </div>`;
@@ -80,7 +82,7 @@ export function shelf(s, { seeAll } = {}) {
         <h2 data-all>${k ? html`<span class="ci" style="background:${gradient(k.hue)}">${icon(k.icon)}</span>` : ""}${s.title}</h2>
         ${s.subtitle ? html`<p>${s.subtitle}</p>` : ""}
       </div>
-      <div class="ctl"><a class="link-all" data-all href="javascript:void 0">Show all</a></div>
+      <div class="ctl"><a class="link-all" data-all href="javascript:void 0">${t("common.all")}</a></div>
     </div>
     <div class="row-wrap">
       <button class="edge l"><span class="round">${icon("lucide:chevron-left")}</span></button>
@@ -131,11 +133,11 @@ export function wireCards(root) {
 
 export function exIcons(c) {
   return html`<span class="ex">
-    <span class="${c.kev ? "on red" : ""}" title="${c.kev ? "Actively exploited (CISA KEV)" : "Not in CISA KEV"}">${icon("lucide:flame")}</span>
-    <span class="${c.n_msf ? "on" : ""}" title="${c.n_msf ? c.n_msf + " Metasploit module(s)" : "No Metasploit module"}">${icon("lucide:crosshair")}</span>
-    <span class="${c.n_edb ? "on" : ""}" title="${c.n_edb ? c.n_edb + " Exploit-DB exploit(s)" : "No Exploit-DB entry"}">${icon("lucide:bug")}</span>
-    <span class="${c.n_nuclei ? "on" : ""}" title="${c.n_nuclei ? "nuclei template" : "No nuclei template"}">${icon("lucide:radar")}</span>
-    <span class="${c.n_poc ? "on" : ""}" title="${c.n_poc ? c.n_poc + " GitHub PoC(s)" : "No GitHub PoC"}">${icon("si:github")}</span>
+    <span class="${c.kev ? "on red" : ""}" title="${c.kev ? t("table.kev") : t("table.noKev")}">${icon("lucide:flame")}</span>
+    <span class="${c.n_msf ? "on" : ""}" title="${c.n_msf ? t("table.msf", { count: c.n_msf }) : t("table.noMsf")}">${icon("lucide:crosshair")}</span>
+    <span class="${c.n_edb ? "on" : ""}" title="${c.n_edb ? t("table.edb", { count: c.n_edb }) : t("table.noEdb")}">${icon("lucide:bug")}</span>
+    <span class="${c.n_nuclei ? "on" : ""}" title="${c.n_nuclei ? t("table.nuclei") : t("table.noNuclei")}">${icon("lucide:radar")}</span>
+    <span class="${c.n_poc ? "on" : ""}" title="${c.n_poc ? t("table.poc", { count: c.n_poc }) : t("table.noPoc")}">${icon("si:github")}</span>
   </span>`;
 }
 
@@ -144,7 +146,7 @@ export function trackRows(rows, start = 0) {
     <td class="num">${start + i + 1}</td>
     <td><div class="ttl"><div class="th">${cover(c)}</div><div class="tx"><b title="${c.title}">${c.title || c.id}</b><span><span class="mono">${c.id}</span>${c.vendor || c.product ? raw(`<span class="dotsep"></span>${esc([c.vendor, c.product].filter(Boolean).join(" · "))}`) : ""}</span></div></div></td>
     <td>${sevBadge(c.severity, c.cvss)}</td>
-    <td class="epss" title="EPSS percentile ${pct(c.epss_pct)}">${c.epss != null ? html`${pct(c.epss, c.epss < 0.1 ? 2 : 1)}<span class="bar-mini"><i style="width:${Math.round((c.epss_pct || 0) * 100)}%"></i></span>` : raw('<span class="faint">—</span>')}</td>
+    <td class="epss" title="${t("table.percentile", { value: pct(c.epss_pct) })}">${c.epss != null ? html`${pct(c.epss, c.epss < 0.1 ? 2 : 1)}<span class="bar-mini"><i style="width:${Math.round((c.epss_pct || 0) * 100)}%"></i></span>` : raw('<span class="faint">—</span>')}</td>
     <td>${exIcons(c)}</td>
     <td class="date" title="${c.published}">${fmtDate(c.published)}</td>
   </tr>`);
@@ -152,7 +154,7 @@ export function trackRows(rows, start = 0) {
 
 export function trackTable(rows, start = 0) {
   return html`<table class="tracks">
-    <thead><tr><th class="num">#</th><th>Vulnerability</th><th>Severity</th><th>EPSS</th><th>Exploitation</th><th>Published</th></tr></thead>
+    <thead><tr><th class="num">#</th><th>${t("table.vuln")}</th><th>${t("table.severity")}</th><th>EPSS</th><th>${t("table.exploitation")}</th><th>${t("table.published")}</th></tr></thead>
     <tbody>${trackRows(rows, start)}</tbody></table>`;
 }
 
@@ -171,7 +173,7 @@ export async function infiniteTracks(container, load, { pageSize = 80, onTotal }
     onTotal?.(total);
     tbody.insertAdjacentHTML("beforeend", String(trackRows(r.rows, offset)));
     offset += r.rows.length;
-    more.innerHTML = offset >= total || !r.rows.length ? (offset ? "" : String(html`<div class="empty">${icon("lucide:search-x")}<b>Nothing here yet</b>No vulnerability matches these filters.</div>`)) : "";
+    more.innerHTML = offset >= total || !r.rows.length ? (offset ? "" : String(html`<div class="empty">${icon("lucide:search-x")}<b>${t("common.empty")}</b>${t("common.noMatch")}</div>`)) : "";
     if (!r.rows.length) total = offset;
     busy = false;
   }
@@ -181,27 +183,26 @@ export async function infiniteTracks(container, load, { pageSize = 80, onTotal }
   return { reload: () => { io.disconnect(); return infiniteTracks(container, load, { pageSize, onTotal }); } };
 }
 
-export const SORTS = [
-  ["heat", "Hottest"], ["new", "Newest"], ["epss", "Exploit probability"], ["cvss", "Severity score"],
-  ["kev", "Recently exploited"], ["updated", "Recently updated"], ["old", "Oldest"],
+const sortOptions = () => [
+  ["heat", t("sort.heat")], ["new", t("sort.new")], ["epss", t("sort.epss")], ["cvss", t("sort.cvss")],
+  ["kev", t("sort.kev")], ["updated", t("sort.updated")], ["old", t("sort.old")],
 ];
 
 export function filterBar(f) {
-  const sev = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
   const years = [];
   for (let y = new Date().getFullYear(); y >= 1999; y--) years.push(y);
   return html`<div class="filters">
-    <select class="chipf" data-f="sort">${SORTS.map(([v, l]) => html`<option value="${v}" ${f.sort === v ? "selected" : ""}>${l}</option>`)}</select>
+    <select class="chipf" data-f="sort">${sortOptions().map(([v, l]) => html`<option value="${v}" ${f.sort === v ? "selected" : ""}>${l}</option>`)}</select>
     <span class="sep"></span>
-    ${sev.map((s) => html`<button class="chipf ${f.severity?.includes(s) ? "on" : ""}" data-sev="${s}"><span class="sev ${s}" style="background:none;padding:0;height:auto"></span>${s[0] + s.slice(1).toLowerCase()}</button>`)}
+    ${SEVERITIES.map((s) => html`<button class="chipf ${f.severity?.includes(s) ? "on" : ""}" data-sev="${s}"><span class="sev ${s}" style="background:none;padding:0;height:auto"></span>${t("severity." + s)}</button>`)}
     <span class="sep"></span>
-    <button class="chipf ${f.kev ? "on" : ""}" data-f="kev">${icon("lucide:flame")}Exploited in the wild</button>
-    <button class="chipf ${f.exploit ? "on" : ""}" data-f="exploit">${icon("lucide:bug")}Public exploit</button>
+    <button class="chipf ${f.kev ? "on" : ""}" data-f="kev">${icon("lucide:flame")}${t("filter.kev")}</button>
+    <button class="chipf ${f.exploit ? "on" : ""}" data-f="exploit">${icon("lucide:bug")}${t("filter.public")}</button>
     <button class="chipf ${f.msf ? "on" : ""}" data-f="msf">${icon("lucide:crosshair")}Metasploit</button>
     <button class="chipf ${f.nuclei ? "on" : ""}" data-f="nuclei">${icon("lucide:radar")}Nuclei</button>
     <button class="chipf ${f.poc ? "on" : ""}" data-f="poc">${icon("si:github")}GitHub PoC</button>
     <button class="chipf ${f.rce ? "on" : ""}" data-f="rce">${icon("lucide:terminal")}RCE</button>
-    <select class="chipf" data-f="year"><option value="">Any year</option>${years.map((y) => html`<option value="${y}" ${f.year == y ? "selected" : ""}>${y}</option>`)}</select>
+    <select class="chipf" data-f="year"><option value="">${t("filter.year")}</option>${years.map((y) => html`<option value="${y}" ${f.year == y ? "selected" : ""}>${y}</option>`)}</select>
   </div>`;
 }
 

@@ -1,29 +1,28 @@
+import { t } from "../i18n.js";
 import { html, icon, invoke, $ } from "../core.js";
 
-const SOURCES = [
-  ["MITRE CWE / CAPEC", "Weakness and attack-pattern catalogs — the explanations"],
-  ["NVD", "Every CVE since 1999 from NIST (≈300k records)"],
-  ["CISA KEV", "Vulnerabilities confirmed exploited in the wild"],
-  ["EPSS", "Daily exploitation probability for every CVE"],
-  ["Exploit-DB", "OffSec's public exploit archive"],
-  ["Metasploit", "Rapid7 module metadata — ready-to-run exploits"],
-  ["Nuclei", "ProjectDiscovery detection templates"],
-  ["GitHub PoCs", "Proof-of-concept repositories per CVE"],
-  ["OSV / GitHub Advisories", "Affected packages + fixed versions for 17 ecosystems"],
-  ["Indexing", "Categories, ranking and full-text search"],
+const syncSources = () => [
+  ["MITRE CWE / CAPEC", t("welcome.mitre")],
+  ["NVD", t("welcome.nvd")],
+  ["CISA KEV", t("welcome.kev")],
+  ["EPSS", t("welcome.epss")],
+  ["Exploit-DB", t("welcome.edb")],
+  ["Metasploit", t("welcome.msf")],
+  ["Nuclei", t("welcome.nuclei")],
+  ["GitHub PoCs", t("welcome.poc")],
+  ["OSV / GitHub Advisories", t("welcome.osv")],
+  ["Indexing", t("welcome.index")],
 ];
 
 export function welcome(view) {
   view.innerHTML = String(html`<div class="welcome fade-in">
     <div class="logo-big">${icon("lucide:shield-half")}</div>
-    <h1 class="h-l">Building your vulnerability library</h1>
-    <p class="lead" style="margin:10px auto 0">The first sync pulls the complete public record — every CVE, every known exploit,
-      module, template and patch — into a local database, so everything after this is instant and works offline.
-      It downloads about 600 MB and takes 10–25 minutes. You can browse as soon as it finishes.</p>
+    <h1 class="h-l">${t("welcome.title")}</h1>
+    <p class="lead" style="margin:10px auto 0">${t("welcome.description")}</p>
     <div style="margin-top:22px;display:flex;gap:10px;justify-content:center">
-      <button class="btn primary" id="w-start">${icon("lucide:download")}Start the sync</button>
+      <button class="btn primary" id="w-start">${icon("lucide:download")}${t("welcome.start")}</button>
     </div>
-    <div class="src-grid" id="w-src">${SOURCES.map(([n, d]) => html`<div data-src="${n}"><b>${n}</b><span>${d}</span></div>`)}</div>
+    <div class="src-grid" id="w-src">${syncSources().map(([n, d]) => html`<div data-src="${n}"><b>${n === "Indexing" ? t("sync.index") : n}</b><span>${d}</span></div>`)}</div>
   </div>`);
   $("#w-start", view).onclick = () => invoke("sync_start", { full: false });
   document.addEventListener("sync-status", function upd(e) {
@@ -38,6 +37,11 @@ export function welcome(view) {
       el.classList.toggle("done", s.running ? passed && !cur : !!s.finished);
     }
     const b = $("#w-start");
-    if (b) { b.disabled = s.running; b.innerHTML = s.running ? `<span class="loader"></span> Syncing — ${s.stage}` : b.innerHTML; }
+    if (b) {
+      b.disabled = s.running;
+      b.innerHTML = String(s.running
+        ? html`<span class="loader"></span> ${t("sync.running", { stage: s.stage })}`
+        : html`${icon("lucide:download")}${t("welcome.start")}`);
+    }
   });
 }

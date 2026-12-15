@@ -1,10 +1,11 @@
+import { t } from "../i18n.js";
 import { html, raw, icon, invoke, go, $, $$, esc, fmtNum, fmtCompact, cat, store, ago } from "../core.js";
 import { shelf, wireRows, wireCards, cover, gradient, hueOf, sevBadge, primaryCat, SEV_COLOR } from "../ui.js";
 import { welcome } from "./welcome.js";
 
 const greeting = () => {
   const h = new Date().getHours();
-  return h < 5 ? "Late night hunting" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return h < 5 ? t("home.night") : h < 12 ? t("home.morning") : h < 18 ? t("home.day") : t("home.evening");
 };
 
 export function listHref(filters, title) {
@@ -19,6 +20,15 @@ export async function home({ view, isCurrent }) {
   const st = data.stats;
   if (!st.total) return welcome(view);
 
+  // Translate known shelf IDs before building links. Preserve upstream category text.
+  for (const item of data.shelves) {
+    const key = "shelf." + item.key;
+    const title = t(key);
+    if (title !== key) {
+      item.title = title;
+      item.subtitle = t(key + ".description");
+    }
+  }
   const kevShelf = data.shelves.find((s) => s.key === "kev");
   const trendShelf = data.shelves.find((s) => s.key === "trending");
   const featured = [];
@@ -28,31 +38,31 @@ export async function home({ view, isCurrent }) {
   }
 
   const quick = [
-    ["lucide:flame", "Exploited in the wild", { kev: true, sort: "kev" }, st.kev, 2],
-    ["lucide:crosshair", "Metasploit-ready", { msf: true, sort: "new" }, st.msf, 210],
-    ["si:github", "GitHub proof-of-concepts", { poc: true, sort: "new" }, st.poc, 260],
-    ["lucide:terminal", "Remote code execution", { rce: true, sort: "heat" }, null, 0],
-    ["lucide:bug", "Exploit-DB exploits", { exploit: true, sort: "new" }, st.with_exploit, 30],
-    ["lucide:radar", "Nuclei-detectable", { nuclei: true, sort: "new" }, st.nuclei, 170],
-    ["lucide:siren", "Critical severity", { severity: ["CRITICAL"], sort: "heat" }, st.critical, 345],
-    ["lucide:trending-up", "Highest exploit probability", { sort: "epss", min_epss: 0.1 }, null, 45],
-    ["lucide:layout-grid", "Browse all categories", null, store.cats.length, 280],
-    ["lucide:boxes", "Products & versions", "/products", null, 200],
-    ["lucide:graduation-cap", "Learn & practise", "/learn", null, 120],
+    ["lucide:flame", t("filter.kev"), { kev: true, sort: "kev" }, st.kev, 2],
+    ["lucide:crosshair", t("home.msf"), { msf: true, sort: "new" }, st.msf, 210],
+    ["si:github", t("home.github"), { poc: true, sort: "new" }, st.poc, 260],
+    ["lucide:terminal", t("home.rce"), { rce: true, sort: "heat" }, null, 0],
+    ["lucide:bug", t("home.edb"), { exploit: true, sort: "new" }, st.with_exploit, 30],
+    ["lucide:radar", t("home.nuclei"), { nuclei: true, sort: "new" }, st.nuclei, 170],
+    ["lucide:siren", t("home.critical"), { severity: ["CRITICAL"], sort: "heat" }, st.critical, 345],
+    ["lucide:trending-up", t("home.highest"), { sort: "epss", min_epss: 0.1 }, null, 45],
+    ["lucide:layout-grid", t("home.all"), null, store.cats.length, 280],
+    ["lucide:boxes", t("nav.products"), "/products", null, 200],
+    ["lucide:graduation-cap", t("home.learn"), "/learn", null, 120],
   ];
 
   view.innerHTML = String(html`
     <div class="greet fade-in">
       <div><div class="eyebrow">CVEDeck</div><h1 class="h-l">${greeting()}</h1></div>
       <div class="meta">
-        <div class="stat"><b>${fmtNum(st.total)}</b><span>vulnerabilities</span></div>
-        <div class="stat"><b style="color:var(--red)">${fmtNum(st.kev)}</b><span>exploited in the wild</span></div>
-        <div class="stat"><b>${fmtNum(st.with_exploit)}</b><span>with public exploit</span></div>
-        <div class="stat"><b>${store.cats.length}</b><span>categories</span></div>
+        <div class="stat"><b>${fmtNum(st.total)}</b><span>${t("home.vulns")}</span></div>
+        <div class="stat"><b style="color:var(--red)">${fmtNum(st.kev)}</b><span>${t("home.kev")}</span></div>
+        <div class="stat"><b>${fmtNum(st.with_exploit)}</b><span>${t("home.public")}</span></div>
+        <div class="stat"><b>${store.cats.length}</b><span>${t("home.categories")}</span></div>
       </div>
     </div>
 
-    <div class="ticker" title="Newest vulnerabilities — hover to pause">
+    <div class="ticker" title="${t("home.ticker")}">
       <div class="track">${[...data.ticker, ...data.ticker].map((c) => html`
         <div class="tick" data-id="${c.id}"><span class="dot" style="background:${SEV_COLOR[c.severity] || "var(--text-3)"}"></span><b>${c.id}</b><span>${c.title}</span><span class="faint mono" style="font-size:11px">${ago(c.published)}</span></div>`)}
       </div>
@@ -63,7 +73,7 @@ export async function home({ view, isCurrent }) {
         <div class="slide ${i === 0 ? "on" : ""}" data-id="${c.id}">
           <div class="bg" style="background:${gradient(hueOf(c), 42, 10)}"></div>
           <div class="txt">
-            <span class="${c.kev ? "live" : "eyebrow"}">${c.kev ? `Exploited in the wild · added ${ago(c.kev_added)}` : "Trending · high exploitation probability"}</span>
+            <span class="${c.kev ? "live" : "eyebrow"}">${c.kev ? t("home.added", { time: ago(c.kev_added) }) : t("home.trending")}</span>
             <div class="title">${c.title}</div>
             <div class="desc">${c.summary}</div>
             <div class="tags" style="margin-top:4px">
@@ -84,7 +94,7 @@ export async function home({ view, isCurrent }) {
       <a href="#${typeof f === "string" ? f : f ? listHref(f, label) : "/browse"}"><span class="sq" style="background:${gradient(hue)}">${icon(ic, "l")}</span>${label}${n != null ? html`<span class="n">${fmtCompact(n)}</span>` : ""}</a>`)}
     </div>
 
-    ${data.history.length ? shelf({ key: "history", title: "Jump back in", subtitle: "Recently opened", items: data.history }) : ""}
+    ${data.history.length ? shelf({ key: "history", title: t("home.resume"), subtitle: t("home.recent"), items: data.history }) : ""}
     ${data.shelves.map((s) => shelf(s))}
   `);
 
