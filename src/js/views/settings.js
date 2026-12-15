@@ -1,3 +1,4 @@
+import { language, t } from "../i18n.js";
 import { html, icon, invoke, $, $$, toast, fmtNum, fmtDate, ago, store, openUrl } from "../core.js";
 
 const PROVIDERS = [["anthropic", "Anthropic (Claude)"], ["openai", "OpenAI"], ["gemini", "Google Gemini"]];
@@ -8,11 +9,22 @@ export async function settings({ view }) {
   const sync = await invoke("sync_status");
   view.className = "view";
   view.innerHTML = String(html`
-    <div style="padding:10px 0 18px"><div class="eyebrow">Preferences</div><h1 class="h-xl" style="font-size:44px">Settings</h1></div>
+    <div style="padding:10px 0 18px"><div class="eyebrow">${t("settings.preferences")}</div><h1 class="h-xl" style="font-size:44px">${t("nav.settings")}</h1></div>
+    <form class="box" id="language-form">
+      <label for="s-language">${t("settings.language")}</label>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:8px">
+        <select class="input" style="max-width:220px" id="s-language">
+          <option lang="ja" value="ja" ${language === "ja" ? "selected" : ""}>日本語</option>
+          <option lang="en" value="en" ${language === "en" ? "selected" : ""}>English</option>
+        </select>
+        <button class="btn primary" type="submit">${t("settings.apply")}</button>
+      </div>
+      <p class="faint">${t("settings.hint")}</p>
+    </form>
     <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
       <div>
         <div class="box"><h3>${icon("lucide:refresh-cw")}Sync</h3>
-          <dl class="kv"><dt>Last sync</dt><dd>${st.last_sync ? `${fmtDate(st.last_sync)} · ${ago(st.last_sync)}` : "never"}</dd>
+          <dl class="kv"><dt>${t("settings.lastSync")}</dt><dd>${st.last_sync ? `${fmtDate(st.last_sync)} · ${ago(st.last_sync)}` : t("settings.never")}</dd>
             <dt>Newest entry</dt><dd>${fmtDate(st.newest)}</dd>
             <dt>Database</dt><dd>${(st.db_bytes / 1048576).toFixed(0)} MB · <span class="mono" style="font-size:12px">${s.data_dir}</span></dd></dl>
           <div class="field" style="margin-top:14px"><label>Automatic sync when the data is older than</label>
@@ -61,6 +73,19 @@ export async function settings({ view }) {
         </div>
       </div>
     </div>`);
+  $("#language-form", view).onsubmit = async (event) => {
+    event.preventDefault();
+    const input = $("#s-language", view);
+    if (input.value === language || input.disabled) return;
+    input.disabled = true;
+    try {
+      await invoke("set_setting", { key: "language", value: input.value });
+      location.reload();
+    } catch {
+      input.disabled = false;
+      toast(t("settings.error"));
+    }
+  };
   $("#s-auto", view).onchange = (e) => invoke("set_setting", { key: "auto_sync_hours", value: e.target.value }).then(() => toast("Saved"));
   $("#s-sync", view).onclick = () => { invoke("sync_start", { full: false }); toast("Sync started"); };
   $("#s-full", view).onclick = () => { invoke("sync_start", { full: true }); toast("Full rebuild started"); };

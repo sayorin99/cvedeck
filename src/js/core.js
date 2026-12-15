@@ -1,3 +1,4 @@
+import { language, t } from "./i18n.js";
 // Core helpers: backend calls, safe HTML templating, icons, router, toasts, modals.
 
 const T = window.__TAURI__;
@@ -43,26 +44,31 @@ export async function loadSprite() {
 }
 
 // ---------------------------------------------------------------- formatting
-export const fmtNum = (n) => (n ?? 0).toLocaleString("en-US");
+export const fmtNum = (n) => (n ?? 0).toLocaleString(language === "ja" ? "ja-JP" : "en-US");
 export const fmtCompact = (n) =>
+  language === "ja" ? (n ?? 0).toLocaleString("ja-JP", { notation: "compact", maximumFractionDigits: 1 }) :
   n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : n >= 1e3 ? (n / 1e3).toFixed(1) + "k" : String(n ?? 0);
+function parseDate(s) {
+  if (s.length <= 10) return new Date(s + "T00:00:00Z");
+  return new Date(/(Z|[+-]\d{2}:?\d{2})$/i.test(s) ? s : s + "Z");
+}
 export const fmtDate = (s) => {
   if (!s) return "";
-  const d = new Date(s.length <= 10 ? s + "T00:00:00Z" : s.endsWith("Z") ? s : s + "Z");
+  const d = parseDate(s);
   if (isNaN(d)) return s.slice(0, 10);
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return d.toLocaleDateString(language === "ja" ? "ja-JP" : "en-GB", { timeZone: s.length <= 10 ? "UTC" : undefined, day: "numeric", month: "short", year: "numeric" });
 };
 export const ago = (s) => {
   if (!s) return "";
-  const d = new Date(s.length <= 10 ? s + "T00:00:00Z" : s.endsWith("Z") ? s : s + "Z");
+  const d = parseDate(s);
   const sec = (Date.now() - d) / 1000;
   if (isNaN(sec)) return "";
-  if (sec < 60) return "just now";
-  if (sec < 3600) return `${Math.floor(sec / 60)} min ago`;
-  if (sec < 86400) return `${Math.floor(sec / 3600)} h ago`;
-  if (sec < 86400 * 30) return `${Math.floor(sec / 86400)} d ago`;
-  if (sec < 86400 * 365) return `${Math.floor(sec / 86400 / 30)} mo ago`;
-  return `${Math.floor(sec / 86400 / 365)} y ago`;
+  if (sec < 60) return t("time.now");
+  if (sec < 3600) return t("time.minute", { count: Math.floor(sec / 60) });
+  if (sec < 86400) return t("time.hour", { count: Math.floor(sec / 3600) });
+  if (sec < 86400 * 30) return t("time.day", { count: Math.floor(sec / 86400) });
+  if (sec < 86400 * 365) return t("time.month", { count: Math.floor(sec / 86400 / 30) });
+  return t("time.year", { count: Math.floor(sec / 86400 / 365) });
 };
 export const pct = (x, d = 1) => (x == null ? "—" : (x * 100).toFixed(d) + "%");
 export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };

@@ -1,3 +1,4 @@
+import { initLanguage, t } from "./i18n.js";
 // App shell: theme bridge, sidebar, top bar, sync "now playing" bar, routes, shortcuts.
 
 import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtNum, fmtCompact, ago, esc, parseHash } from "./core.js";
@@ -47,13 +48,13 @@ function shell() {
       <div class="panel">
         <div class="brand"><div class="logo">${icon("lucide:shield-half", "l")}</div><div><b>CVEDeck</b><small>vulnerability library</small></div></div>
         <nav class="nav" id="nav">
-          <a href="#/home" data-r="/home">${icon("lucide:house")}<span>Home</span></a>
-          <a href="#/search" data-r="/search">${icon("lucide:search")}<span>Search</span></a>
-          <a href="#/browse" data-r="/browse">${icon("lucide:layout-grid")}<span>Browse</span><span class="count" id="n-cats"></span></a>
-          <a href="#/products" data-r="/products">${icon("lucide:boxes")}<span>Products & versions</span></a>
-          <a href="#/learn" data-r="/learn">${icon("lucide:graduation-cap")}<span>Learn</span></a>
-          <a href="#/library" data-r="/library">${icon("lucide:library-big")}<span>Library</span></a>
-          <a href="#/settings" data-r="/settings">${icon("lucide:settings-2")}<span>Settings</span></a>
+          <a href="#/home" data-r="/home">${icon("lucide:house")}<span>${t("nav.home")}</span></a>
+          <a href="#/search" data-r="/search">${icon("lucide:search")}<span>${t("nav.search")}</span></a>
+          <a href="#/browse" data-r="/browse">${icon("lucide:layout-grid")}<span>${t("nav.browse")}</span><span class="count" id="n-cats"></span></a>
+          <a href="#/products" data-r="/products">${icon("lucide:boxes")}<span>${t("nav.products")}</span></a>
+          <a href="#/learn" data-r="/learn">${icon("lucide:graduation-cap")}<span>${t("nav.learn")}</span></a>
+          <a href="#/library" data-r="/library">${icon("lucide:library-big")}<span>${t("nav.library")}</span></a>
+          <a href="#/settings" data-r="/settings">${icon("lucide:settings-2")}<span>${t("nav.settings")}</span></a>
         </nav>
       </div>
       <div class="panel lib">
@@ -160,9 +161,10 @@ async function boot() {
   await loadSprite();
   await applyTheme();
   setInterval(applyTheme, 4000);
+  store.settings = await invoke("get_settings").catch(() => null);
+  await initLanguage(store.settings?.language);
   shell();
   await loadCategories().catch(() => {});
-  store.settings = await invoke("get_settings").catch(() => null);
   $("#n-cats").textContent = store.cats.length || "";
 
   route(/^\/home$/, home);

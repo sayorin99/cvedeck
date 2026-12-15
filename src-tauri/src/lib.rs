@@ -587,6 +587,7 @@ fn sync_status(state: State<'_, AppState>) -> Res<sync::Status> {
 
 #[derive(Serialize)]
 struct SettingsView {
+    language: String,
     ai_provider: String,
     ai_model: String,
     ai_key_set: bool,
@@ -606,6 +607,7 @@ fn get_settings(state: State<'_, AppState>) -> Res<SettingsView> {
     let conn = state.db.lock().map_err(err)?;
     let opts = sync::options_from_settings(&conn, false);
     Ok(SettingsView {
+        language: db::get_setting(&conn, "language"),
         ai_provider: {
             let p = db::get_setting(&conn, "ai_provider");
             if p.is_empty() { "anthropic".into() } else { p }
@@ -626,7 +628,10 @@ fn get_settings(state: State<'_, AppState>) -> Res<SettingsView> {
 
 #[tauri::command]
 fn set_setting(state: State<'_, AppState>, key: String, value: String) -> Res<()> {
-    const KEYS: &[&str] = &["ai_provider", "ai_model", "ai_key", "github_token", "osv_ecosystems", "auto_sync_hours", "ai_auto", "ai_auto_count", "vt_key", "cvedetails_key"];
+    const KEYS: &[&str] = &["language", "ai_provider", "ai_model", "ai_key", "github_token", "osv_ecosystems", "auto_sync_hours", "ai_auto", "ai_auto_count", "vt_key", "cvedetails_key"];
+    if key == "language" && !matches!(value.as_str(), "ja" | "en") {
+        return Err("Unsupported language".into());
+    }
     if !KEYS.contains(&key.as_str()) {
         return Err(format!("Unknown setting {key}"));
     }

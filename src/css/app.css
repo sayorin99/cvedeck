@@ -778,3 +778,7 @@ textarea.input { height: auto; min-height: 220px; padding: 12px; font: 13px/1.6 
 .ask-f .play.sm { width: 34px; height: 34px; flex: none; }
 .top-chip.ask-btn { background: var(--text); color: var(--void); }
 @keyframes ask-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+
+:root:lang(ja) {
+  --font: "Inter", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
+}

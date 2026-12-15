@@ -1,0 +1,22 @@
+{
+  "nav.home": "Home",
+  "nav.search": "Search",
+  "nav.browse": "Browse",
+  "nav.products": "Products & versions",
+  "nav.learn": "Learn",
+  "nav.library": "Library",
+  "nav.settings": "Settings",
+  "settings.preferences": "Preferences",
+  "settings.language": "Display language",
+  "settings.apply": "Apply and reload",
+  "settings.hint": "Save other edits before switching languages.",
+  "settings.error": "Could not save language.",
+  "settings.lastSync": "Last sync",
+  "settings.never": "never",
+  "time.now": "just now",
+  "time.minute": "{count} min ago",
+  "time.hour": "{count} h ago",
+  "time.day": "{count} d ago",
+  "time.month": "{count} mo ago",
+  "time.year": "{count} y ago"
+}
