@@ -1,8 +1,14 @@
-import { language, t } from "./i18n.js";
+import { language, t, backendMessage } from "./i18n.js";
 // Core helpers: backend calls, safe HTML templating, icons, router, toasts, modals.
 
 const T = window.__TAURI__;
-export const invoke = (cmd, args) => T.core.invoke(cmd, args);
+export async function invoke(cmd, args) {
+  try {
+    return await T.core.invoke(cmd, args);
+  } catch (error) {
+    throw typeof error === "string" ? backendMessage(error) : error;
+  }
+}
 export const listen = (ev, cb) => T.event.listen(ev, cb);
 
 // ---------------------------------------------------------------- templating
@@ -86,7 +92,12 @@ export const store = {
   settings: null,
 };
 export async function loadCategories() {
-  store.cats = await invoke("categories");
+  const categories = await invoke("categories");
+  store.cats = categories.map((category) => {
+    const key = "category." + category.slug;
+    const label = t(key);
+    return { ...category, originalName: category.name, name: label === key ? category.name : label };
+  });
   store.catMap = new Map(store.cats.map((c) => [c.slug, c]));
 }
 export const cat = (slug) => store.catMap.get(slug);

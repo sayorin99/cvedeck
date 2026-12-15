@@ -1,3 +1,4 @@
+import { t as tr } from "./i18n.js";
 // "Ask CVEDeck": Claude-powered assistant that answers from the local library.
 
 import { html, icon, invoke, listen, $, $$, go, openUrl, parseHash } from "./core.js";
@@ -8,11 +9,11 @@ let busy = false;
 
 const save = () => sessionStorage.setItem(KEY, JSON.stringify(msgs.slice(-40)));
 const STEP = {
-  search_vulnerabilities: (i) => `Searching the library${i.query ? ` for “${i.query}”` : ""}`,
-  get_vulnerability: (i) => `Reading ${i.id}`,
-  product_versions: (i) => `Checking ${i.product}${i.version ? " " + i.version : ""} versions`,
-  find_product: (i) => `Looking up product “${i.name}”`,
-  library_stats: () => "Reading library statistics",
+  search_vulnerabilities: (i) => i.query ? tr("chat.searchFor", { query: i.query }) : tr("chat.search"),
+  get_vulnerability: (i) => tr("chat.read", { id: i.id }),
+  product_versions: (i) => tr("chat.versions", { product: [i.product, i.version].filter(Boolean).join(" ") }),
+  find_product: (i) => tr("chat.product", { name: i.name }),
+  library_stats: () => tr("chat.stats"),
 };
 
 function suggestions() {
@@ -41,15 +42,15 @@ function render() {
   if (!msgs.length) {
     box.innerHTML = String(html`<div class="ask-empty">
       <div class="ask-logo">${icon("lucide:sparkles", "l")}</div>
-      <b>Ask anything about vulnerabilities</b>
-      <p>Answers come from your local library — NVD, KEV, exploits, ATT&CK, labs — looked up live by Claude.</p>
+      <b>${tr("chat.welcome")}</b>
+      <p>${tr("chat.description")}</p>
       <div class="ask-sugg">${suggestions().map((s) => html`<button data-s="${s}">${s}</button>`)}</div></div>`);
     return;
   }
   box.innerHTML = String(html`${msgs.map((m, i) => m.role === "user"
     ? html`<div class="ask-u">${m.content}</div>`
     : html`<div class="ask-a ${m.error ? "err" : ""}"><div class="md" data-i="${i}"></div></div>`)}
-    ${busy ? html`<div class="ask-a"><div class="ask-steps" id="ask-steps"><span class="loader" style="width:14px;height:14px"></span><span>Thinking…</span></div></div>` : ""}`);
+    ${busy ? html`<div class="ask-a"><div class="ask-steps" id="ask-steps"><span class="loader" style="width:14px;height:14px"></span><span>${tr("detail.thinking")}</span></div></div>` : ""}`);
   for (const el of $$(".ask-a .md", box)) {
     const m = msgs[+el.dataset.i];
     el.innerHTML = window.DOMPurify.sanitize(window.marked.parse(m.content || ""));
@@ -84,12 +85,12 @@ export function initAsk() {
   const panel = document.createElement("aside");
   panel.className = "ask";
   panel.innerHTML = String(html`
-    <div class="ask-h">${icon("lucide:sparkles")}<b>Ask CVEDeck</b><span class="faint">Claude</span><span class="grow"></span>
-      <button class="ibtn" id="ask-new" title="New conversation">${icon("lucide:square-pen")}</button>
-      <button class="ibtn" id="ask-x" title="Close (Ctrl+J)">${icon("lucide:x")}</button></div>
+    <div class="ask-h">${icon("lucide:sparkles")}<b>${tr("chat.title")}</b><span class="faint">Claude</span><span class="grow"></span>
+      <button class="ibtn" id="ask-new" title="${tr("chat.new")}">${icon("lucide:square-pen")}</button>
+      <button class="ibtn" id="ask-x" title="${tr("chat.close")}">${icon("lucide:x")}</button></div>
     <div class="ask-log" id="ask-log"></div>
-    <form class="ask-f" id="ask-f"><textarea id="ask-in" rows="1" placeholder="Ask about a CVE, a product version, an exploit…"></textarea>
-      <button class="play sm" title="Send (Enter)">${icon("lucide:arrow-up")}</button></form>`);
+    <form class="ask-f" id="ask-f"><textarea id="ask-in" rows="1" placeholder="${tr("chat.placeholder")}"></textarea>
+      <button class="play sm" title="${tr("chat.send")}">${icon("lucide:arrow-up")}</button></form>`);
   $(".app").appendChild(panel);
   const input = $("#ask-in");
   $("#ask-f").onsubmit = (e) => { e.preventDefault(); const t = input.value; input.value = ""; input.style.height = ""; send(t); };

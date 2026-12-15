@@ -1,4 +1,4 @@
-import { initLanguage, t } from "./i18n.js";
+import { initLanguage, t, backendMessage } from "./i18n.js";
 // App shell: theme bridge, sidebar, top bar, sync "now playing" bar, routes, shortcuts.
 
 import { html, raw, icon, invoke, listen, route, render, go, $, $$, store, loadSprite, loadCategories, fmtDate, fmtNum, fmtCompact, ago, esc, parseHash } from "./core.js";
@@ -135,8 +135,8 @@ function onSync(s) {
   art.innerHTML = String(icon(s.running ? "lucide:loader-circle" : s.errors?.length ? "lucide:triangle-alert" : "lucide:database"));
   const tr = $("#b-tr");
   if (s.running) {
-    $("#b-t").textContent = t("sync.running", { stage: s.stage });
-    $("#b-s").textContent = s.detail || "…";
+    $("#b-t").textContent = t("sync.running", { stage: backendMessage(s.stage) });
+    $("#b-s").textContent = backendMessage(s.detail) || "…";
     $("#b-l").textContent = `${s.step}/${s.steps}`;
     $("#b-r").textContent = s.frac >= 0 ? Math.round(s.frac * 100) + "%" : "";
     tr.classList.toggle("ind", !(s.frac >= 0));
@@ -148,12 +148,14 @@ function onSync(s) {
     $("#b-r").textContent = "";
     if (s.finished) {
       $("#b-t").textContent = s.errors?.length ? t("sync.warning") : t("sync.complete");
-      $("#b-s").textContent = s.errors?.length ? s.errors.join(" · ") : (s.log || []).slice(-1)[0] || "";
-      $("#b-s").title = [...(s.log || []), ...(s.errors || [])].join("\n");
+      const logs = (s.log || []).map(backendMessage);
+      const errors = (s.errors || []).map(backendMessage);
+      $("#b-s").textContent = errors.length ? errors.join(" · ") : logs.at(-1) || "";
+      $("#b-s").title = [...logs, ...errors].join("\n");
     }
   }
   $("#b-go").disabled = s.running;
-  $("#top-sync").innerHTML = String(s.running ? html`<span class="loader" style="width:13px;height:13px"></span><span>${s.stage}</span>` : html`${icon("lucide:refresh-cw", "s")}<span>${t("sync.label")}</span>`);
+  $("#top-sync").innerHTML = String(s.running ? html`<span class="loader" style="width:13px;height:13px"></span><span>${backendMessage(s.stage)}</span>` : html`${icon("lucide:refresh-cw", "s")}<span>${t("sync.label")}</span>`);
 }
 
 // ---------------------------------------------------------------- boot

@@ -1,3 +1,4 @@
+import { t as tr } from "../i18n.js";
 // Products hub and product page: every version of a product and what hits it.
 
 import { html, raw, icon, invoke, go, $, $$, fmtNum, fmtCompact, fmtDate } from "../core.js";
@@ -23,7 +24,7 @@ function prodTile(p) {
   const hue = hueFor(p.vendor + p.product);
   return html`<a class="tile" href="#${href(p)}" style="aspect-ratio:1.9">
     <div class="bg" style="background:${gradient(hue, 46, 18)}"></div>
-    <b>${pretty(p.product)}</b><small>${pretty(p.vendor)} · ${fmtCompact(p.count)} vulns${p.kev ? ` · ${p.kev} KEV` : ""}</small>
+    <b>${pretty(p.product)}</b><small>${pretty(p.vendor)} · ${tr("stats.count", { count: fmtCompact(p.count) })}${p.kev ? ` · ${p.kev} KEV` : ""}</small>
     <div class="art">${icon(p.part === "o" ? "lucide:monitor" : p.part === "h" ? "lucide:cpu" : "lucide:package")}</div></a>`;
 }
 
@@ -31,8 +32,8 @@ export async function productsHub({ view, query, isCurrent }) {
   const q = query.get("q") || "";
   view.className = "view";
   view.innerHTML = String(html`
-    <div style="padding:10px 0 6px"><div class="eyebrow">Products</div><h1 class="h-xl" style="font-size:46px">Every product, every version</h1>
-    <p class="lead" style="margin-top:8px">Pick a product and a version to see every vulnerability that affects it — computed from NVD's CPE version ranges.</p></div>
+    <div style="padding:10px 0 6px"><div class="eyebrow">${tr("products.title")}</div><h1 class="h-xl" style="font-size:46px">${tr("products.heading")}</h1>
+    <p class="lead" style="margin-top:8px">${tr("products.intro")}</p></div>
     <label class="search-box" style="margin:14px 0 6px;max-width:560px">${icon("lucide:search")}<input id="p-q" value="${q}" placeholder="php, mysql, openssl, nginx, exchange…" autocomplete="off"></label>
     <div id="p-res"></div>`);
   const res = $("#p-res", view);
@@ -47,15 +48,15 @@ export async function productsHub({ view, query, isCurrent }) {
         if (hit && !featured.includes(hit)) featured.push(hit);
       }
       res.innerHTML = String(html`
-        <div class="section-title"><h2>Featured</h2><span>the stacks you meet in CTFs and engagements</span></div>
+        <div class="section-title"><h2>${tr("products.featured")}</h2><span>${tr("products.common")}</span></div>
         <div class="tiles">${featured.map(prodTile)}</div>
-        <div class="section-title"><h2>Most vulnerable</h2><span>by number of CVEs</span></div>
+        <div class="section-title"><h2>${tr("products.most")}</h2><span>${tr("products.byCount")}</span></div>
         <div class="tiles">${all.slice(0, 60).map(prodTile)}</div>`);
       return;
     }
     const rows = await invoke("products", { query: term, limit: 120 });
     res.innerHTML = String(rows.length ? html`<div class="tiles" style="margin-top:14px">${rows.map(prodTile)}</div>`
-      : html`<div class="empty">${icon("lucide:package-search")}<b>No product matches “${term}”</b></div>`);
+      : html`<div class="empty">${icon("lucide:package-search")}<b>${tr("products.noMatch", { term })}</b></div>`);
   };
   let t;
   $("#p-q", view).addEventListener("input", (e) => {
@@ -83,17 +84,17 @@ export async function productPage({ view, params, query, isCurrent }) {
       <div class="meta">
         <div class="eyebrow" style="color:rgba(255,255,255,.8)">${pretty(vendor)}</div>
         <div class="title">${pretty(product)}</div>
-        <div class="line"><b>${fmtNum(s.count || 0)} vulnerabilities</b><span class="dotsep"></span>${fmtNum(s.kev || 0)} exploited in the wild<span class="dotsep"></span>${fmtNum(s.critical || 0)} critical<span class="dotsep"></span>${fmtNum(d.versions)} versions tracked${s.latest ? html`<span class="dotsep"></span>latest CVE ${fmtDate(s.latest)}` : ""}</div>
+        <div class="line"><b>${tr("counts.total", { count: fmtNum(s.count || 0) })}</b><span class="dotsep"></span>${tr("counts.kev", { count: fmtNum(s.kev || 0) })}<span class="dotsep"></span>${tr("counts.urgent", { count: fmtNum(s.critical || 0) })}<span class="dotsep"></span>${tr("counts.tracked", { count: fmtNum(d.versions) })}${s.latest ? html`<span class="dotsep"></span>${tr("products.latest", { date: fmtDate(s.latest) })}` : ""}</div>
       </div>
     </div>
     <div class="under-hero" style="--hero-fade:linear-gradient(180deg, hsl(${hue} 40% 14% / .6), transparent)">
       <div style="padding:22px 28px 0">
-        ${d.hot.length >= 3 ? shelf({ key: "hot", title: "Most dangerous", subtitle: "Across all versions, hottest first", items: d.hot }) : ""}
-        <div class="section-title" style="margin-top:4px"><h2>Versions</h2><span>${d.branches.length} branches — pick a version</span></div>
+        ${d.hot.length >= 3 ? shelf({ key: "hot", title: tr("products.danger"), subtitle: tr("products.summary"), items: d.hot }) : ""}
+        <div class="section-title" style="margin-top:4px"><h2>${tr("products.versions")}</h2><span>${tr("products.branches", { count: d.branches.length })}</span></div>
         <div class="cols" style="grid-template-columns:240px minmax(0,1fr)">
           <div class="box" style="padding:8px;max-height:540px;overflow:auto" id="pp-br">${d.branches.map((b) => {
             const max = Math.max(...b.versions.map((v) => v.total));
-            return html`<div class="lib-item" data-br="${b.branch}"><div class="t" style="flex:1"><b class="mono">${b.branch}</b><span>${b.versions.length} versions · up to ${max} vulns</span></div></div>`;
+            return html`<div class="lib-item" data-br="${b.branch}"><div class="t" style="flex:1"><b class="mono">${b.branch}</b><span>${tr("products.max", { count: b.versions.length, max })}</span></div></div>`;
           })}</div>
           <div><div class="tags" id="pp-vs" style="margin-bottom:12px"></div>
             <div class="box" style="padding:14px 18px;margin-bottom:12px" id="pp-sum"></div></div>
@@ -103,7 +104,7 @@ export async function productPage({ view, params, query, isCurrent }) {
       </div>
     </div>`);
   if (!d.branches.length) {
-    $("#pp-t", view).innerHTML = String(html`<div class="empty">${icon("lucide:package-search")}<b>No version data</b>NVD has no version ranges for this product yet.</div>`);
+    $("#pp-t", view).innerHTML = String(html`<div class="empty">${icon("lucide:package-search")}<b>${tr("products.empty")}</b>${tr("products.noRange")}</div>`);
   }
   wireRows(view);
   wireCards(view);
@@ -120,11 +121,11 @@ export async function productPage({ view, params, query, isCurrent }) {
     showBranch(branchOf(current));
     const row = allVersions.find((v) => v.version === current) || {};
     $("#pp-sum", view).innerHTML = String(html`<div style="display:flex;gap:26px;flex-wrap:wrap;align-items:center">
-      <div><div class="eyebrow">Selected version</div><div class="mono" style="font-size:22px;font-weight:800">${pretty(product)} ${current}</div></div>
-      <div class="stat" style="align-items:flex-start"><b>${row.total ?? 0}</b><span>vulnerabilities</span></div>
-      <div class="stat" style="align-items:flex-start"><b style="color:var(--sev-critical)">${row.critical ?? 0}</b><span>critical</span></div>
-      <div class="stat" style="align-items:flex-start"><b style="color:var(--red)">${row.kev ?? 0}</b><span>exploited</span></div>
-      <div class="stat" style="align-items:flex-start"><b>${row.exploit ?? 0}</b><span>public exploit</span></div></div>`);
+      <div><div class="eyebrow">${tr("products.selected")}</div><div class="mono" style="font-size:22px;font-weight:800">${pretty(product)} ${current}</div></div>
+      <div class="stat" style="align-items:flex-start"><b>${row.total ?? 0}</b><span>${tr("home.vulns")}</span></div>
+      <div class="stat" style="align-items:flex-start"><b style="color:var(--sev-critical)">${row.critical ?? 0}</b><span>${tr("products.critical")}</span></div>
+      <div class="stat" style="align-items:flex-start"><b style="color:var(--red)">${row.kev ?? 0}</b><span>${tr("stats.kev")}</span></div>
+      <div class="stat" style="align-items:flex-start"><b>${row.exploit ?? 0}</b><span>${tr("products.public")}</span></div></div>`);
     $("#pp-t", view).innerHTML = '<div style="padding:30px;text-align:center"><span class="loader"></span></div>';
     const rows = await invoke("product_version", { vendor, product, version: current, filters: f });
     if (!document.body.contains(view)) return;
@@ -136,7 +137,7 @@ export async function productPage({ view, params, query, isCurrent }) {
       nums[2].textContent = rows.filter((r) => r.kev).length;
       nums[3].textContent = rows.filter((r) => r.n_edb + r.n_msf + r.n_nuclei + r.n_poc > 0).length;
     }
-    $("#pp-t", view).innerHTML = String(rows.length ? trackTable(rows) : html`<div class="empty">${icon("lucide:shield-check")}<b>Nothing matches</b>No known vulnerability with these filters for ${current}.</div>`);
+    $("#pp-t", view).innerHTML = String(rows.length ? trackTable(rows) : html`<div class="empty">${icon("lucide:shield-check")}<b>${tr("products.none")}</b>${tr("products.noVersion", { current })}</div>`);
   };
   $("#pp-br", view).onclick = (e) => {
     const b = e.target.closest("[data-br]");

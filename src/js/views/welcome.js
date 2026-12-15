@@ -1,4 +1,4 @@
-import { t } from "../i18n.js";
+import { t, backendMessage } from "../i18n.js";
 import { html, icon, invoke, $ } from "../core.js";
 
 const syncSources = () => [
@@ -40,7 +40,7 @@ export function welcome(view) {
     if (b) {
       b.disabled = s.running;
       b.innerHTML = String(s.running
-        ? html`<span class="loader"></span> ${t("sync.running", { stage: s.stage })}`
+        ? html`<span class="loader"></span> ${t("sync.running", { stage: backendMessage(s.stage) })}`
         : html`${icon("lucide:download")}${t("welcome.start")}`);
     }
   });

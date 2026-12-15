@@ -22,6 +22,10 @@ export async function home({ view, isCurrent }) {
 
   // Translate known shelf IDs before building links. Preserve upstream category text.
   for (const item of data.shelves) {
+    if (item.key.startsWith("cat:")) {
+      item.title = cat(item.key.slice(4))?.name ?? item.title;
+      continue;
+    }
     const key = "shelf." + item.key;
     const title = t(key);
     if (title !== key) {

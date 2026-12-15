@@ -75,37 +75,37 @@ export async function category({ view, params, query, isCurrent }) {
       <div class="bg" style="background:${gradient(k.hue, 46, 12)}"></div>
       <div class="art icon" style="background:${gradient(k.hue, 58, 26)}">${icon(k.icon)}</div>
       <div class="meta">
-        <div class="eyebrow" style="color:rgba(255,255,255,.8)">${k.group === "lang" ? "Language" : k.group === "class" ? "Bug class" : "Domain"}</div>
+        <div class="eyebrow" style="color:rgba(255,255,255,.8)">${k.group === "lang" ? t("browse.language") : k.group === "class" ? t("browse.class") : t("browse.domain")}</div>
         <div class="title">${k.name}</div>
         <div class="line" style="font-size:15px">${k.tagline}</div>
-        <div class="line"><b>${t("stats.count", { count: fmtNum(s.total) })}</b><span class="dotsep"></span>${fmtNum(s.kev)} exploited in the wild<span class="dotsep"></span>${fmtNum(s.exploits)} with public exploits<span class="dotsep"></span>${fmtNum(s.msf)} Metasploit<span class="dotsep"></span>${fmtNum(s.this_year)} this year</div>
+        <div class="line"><b>${t("stats.count", { count: fmtNum(s.total) })}</b><span class="dotsep"></span>${t("counts.kev", { count: fmtNum(s.kev) })}<span class="dotsep"></span>${t("counts.publicCount", { count: fmtNum(s.exploits) })}<span class="dotsep"></span>${fmtNum(s.msf)} Metasploit<span class="dotsep"></span>${t("counts.year", { count: fmtNum(s.this_year) })}</div>
       </div>
     </div>
     <div class="under-hero" style="--hero-fade:linear-gradient(180deg, hsl(${k.hue} 45% 18% / .55), transparent)">
       <div class="actions">
-        <button class="play" id="c-play" title="${"Open the hottest one"}">${icon("lucide:play")}</button>
-        <button class="btn" id="c-kev">${icon("lucide:flame")}Exploited only</button>
+        <button class="play" id="c-play" title="${t("browse.top")}">${icon("lucide:play")}</button>
+        <button class="btn" id="c-kev">${icon("lucide:flame")}${t("browse.kevOnly")}</button>
         <button class="btn" id="c-msf">${icon("lucide:crosshair")}${t("home.msf")}</button>
       </div>
       <div style="padding:0 28px">
         <div class="cols" style="margin:8px 0 26px">
           <div class="box tint">
-            <h3>${icon("lucide:book-open")}About ${k.name}</h3>
+            <h3>${icon("lucide:book-open")}${t("browse.about", { name: k.name })}</h3>
             <p class="desc s">${k.description}</p>
             ${p ? html`
-              <div class="group-h" style="font-size:14px;margin-top:16px">${icon("lucide:microscope")}Root cause</div><p class="desc s">${p.root_cause}</p>
-              <div class="group-h" style="font-size:14px">${icon("lucide:swords")}How it is exploited</div><p class="desc s">${p.exploitation}</p>
-              <div class="group-h" style="font-size:14px">${icon("lucide:flag")}In CTFs</div><p class="desc s">${p.ctf_tips}</p>` : ""}
+              <div class="group-h" style="font-size:14px;margin-top:16px">${icon("lucide:microscope")}${t("browse.cause")}</div><p class="desc s">${p.root_cause}</p>
+              <div class="group-h" style="font-size:14px">${icon("lucide:swords")}${t("browse.how")}</div><p class="desc s">${p.exploitation}</p>
+              <div class="group-h" style="font-size:14px">${icon("lucide:flag")}${t("browse.ctf")}</div><p class="desc s">${p.ctf_tips}</p>` : ""}
           </div>
           <div>
-            ${p ? html`<div class="box"><h3>${icon("lucide:code")}Example</h3><pre class="code"><code>${p.example}</code></pre></div>` : ""}
-            ${data.products.length ? html`<div class="box"><h3>${icon("lucide:package")}Most affected products</h3>
+            ${p ? html`<div class="box"><h3>${icon("lucide:code")}${t("browse.example")}</h3><pre class="code"><code>${p.example}</code></pre></div>` : ""}
+            ${data.products.length ? html`<div class="box"><h3>${icon("lucide:package")}${t("browse.most")}</h3>
               <div class="tags">${data.products.map((x) => html`<span class="tag" data-q="${x.product}">${x.product}<span class="faint mono">${x.count}</span></span>`)}</div></div>` : ""}
             <div id="c-practice"></div>
           </div>
         </div>
-        ${data.featured.length ? shelf({ key: "featured", title: "Essentials", subtitle: `The ${k.name} vulnerabilities to know first`, items: data.featured }) : ""}
-        <div class="section-title" style="margin-top:6px"><h2>All ${k.name}</h2><span id="c-total"></span></div>
+        ${data.featured.length ? shelf({ key: "featured", title: t("browse.essentials"), subtitle: t("browse.first", { name: k.name }), items: data.featured }) : ""}
+        <div class="section-title" style="margin-top:6px"><h2>${t("browse.allItems", { name: k.name })}</h2><span id="c-total"></span></div>
         <div id="c-f">${filterBar(f)}</div>
         <div id="c-t"></div>
       </div>
@@ -117,7 +117,7 @@ export async function category({ view, params, query, isCurrent }) {
   $$("[data-q]", view).forEach((t) => (t.onclick = () => go("/search?q=" + encodeURIComponent(t.dataset.q))));
   $("#c-play", view).onclick = () => data.featured[0] && go("/v/" + data.featured[0].id);
   const load = () => infiniteTracks($("#c-t", view), (offset, limit) => invoke("list", { filters: f, offset, limit }), {
-    onTotal: (t) => ($("#c-total", view).textContent = `${fmtNum(t)} matching`),
+    onTotal: (count) => ($("#c-total", view).textContent = t("browse.matches", { count: fmtNum(count) })),
   });
   wireFilters($("#c-f", view), f, load);
   $("#c-kev", view).onclick = () => { f.kev = !f.kev; $("#c-f", view).innerHTML = String(filterBar(f)); load(); };
@@ -140,7 +140,7 @@ export async function search({ view, query, isCurrent }) {
   }
   const f = { sort: "" };
   const ql = q.toLowerCase();
-  const cats = store.cats.filter((c) => c.name.toLowerCase().includes(ql) || c.slug.includes(ql)).slice(0, 8);
+  const cats = store.cats.filter((c) => c.name.toLowerCase().includes(ql) || c.originalName?.toLowerCase().includes(ql) || c.slug.includes(ql)).slice(0, 8);
   view.innerHTML = String(html`<div id="s-f">${filterBar({ ...f, sort: "heat" })}</div><div id="s-r"><div style="padding:30px;text-align:center"><span class="loader"></span></div></div>`);
   const run = async () => {
     const rows = await invoke("search", { query: q, filters: f, limit: 300 });

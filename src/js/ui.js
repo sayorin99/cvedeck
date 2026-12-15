@@ -60,9 +60,13 @@ export function catArt(k, size = "") {
   return html`<div class="cat-ico ${size}" style="background:${gradient(k.hue)};display:grid;place-items:center;width:100%;height:100%;color:#fff">${icon(k.icon, "l")}</div>`;
 }
 
+export function severityLabel(value) {
+  return SEVERITIES.includes(value) || value === "NONE" ? t("severity." + value) : value;
+}
+
 export function sevBadge(sev, score) {
   const s = sev || "NONE";
-  return html`<span class="sev ${s}">${score != null ? Number(score).toFixed(1) : ""} ${SEVERITIES.includes(s) || s === "NONE" ? t("severity." + s) : s}</span>`;
+  return html`<span class="sev ${s}">${score != null ? Number(score).toFixed(1) : ""} ${severityLabel(s)}</span>`;
 }
 
 export function card(c) {

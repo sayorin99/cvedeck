@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { initLanguage, t } from "../src/js/i18n.js";
+import { backendMessage, initLanguage, t } from "../src/js/i18n.js";
 
 globalThis.window = {};
 globalThis.document = { documentElement: {} };
@@ -52,9 +52,9 @@ test("missing translations fall back to English, then key", async () => {
 
 test("primary screens reference existing translations", async () => {
   const dict = await read(new URL("../src/locales/en.json", import.meta.url));
-  for (const file of ["core", "main", "ui", "views/home", "views/lists", "views/settings", "views/welcome"]) {
+  for (const file of ["core", "main", "ui", "views/home", "views/lists", "views/settings", "views/welcome", "chat", "views/learn", "views/products", "views/vuln"]) {
     const source = await readFile(new URL(`../src/js/${file}.js`, import.meta.url), "utf8");
-    for (const [, key] of source.matchAll(/\bt\("([^"]+)"[,)]/g)) {
+    for (const [, key] of source.matchAll(/\btr?\("([^"]+)"[,)]/g)) {
       assert.ok(Object.hasOwn(dict, key), `${file}: ${key}`);
     }
   }
@@ -73,4 +73,26 @@ test("translated filters and tables preserve query values and record content", a
     assert.ok(table.includes("DEMO-001"));
     assert.ok(table.includes("Example &lt;test&gt;"));
   }
+});
+
+test("category translations cover Rust slugs and keep product names", async () => {
+  const taxonomy = await readFile(new URL("../src-tauri/src/taxonomy.rs", import.meta.url), "utf8");
+  const categories = [...taxonomy.matchAll(/cat!\(\s*"([^"]+)",\s*"([^"]+)"/g)];
+  assert.ok(categories.length > 0);
+  await initLanguage("en");
+  for (const [, slug, name] of categories) assert.equal(t("category." + slug), name);
+  await initLanguage("ja");
+  assert.equal(t("category.web"), "Web セキュリティ");
+  assert.equal(t("category.lang-python"), "Python");
+});
+
+test("sync messages preserve parameters, diagnostics and original English", async () => {
+  await initLanguage("ja");
+  assert.equal(backendMessage("classifying 15 / 42"), "分類中 15 / 42");
+  assert.equal(backendMessage("NVD: 42 CVE records imported (full history)"), "NVD: CVE を 42 件取り込みました（全履歴）");
+  assert.equal(backendMessage("Sync cancelled"), "同期を中止しました");
+  assert.equal(backendMessage("Unknown category demo"), "不明なカテゴリ：demo");
+  assert.equal(backendMessage("NVD: HTTP 503"), "NVD: HTTP 503");
+  await initLanguage("en");
+  assert.equal(backendMessage("classifying 15 / 42"), "classifying 15 / 42");
 });
