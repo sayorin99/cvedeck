@@ -3,6 +3,8 @@
 <img src="assets/icon-256.png" width="120" alt="CVEDeck" />
 
 # CVEDeck
+[日本語版のインストール手順（Kali Linux amd64）](INSTALL-ja.md)
+
 
 **Every public vulnerability, every exploit, every patch, in one offline desktop library built for CTF players and pentesters.**
 
