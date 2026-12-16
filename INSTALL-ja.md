@@ -11,9 +11,9 @@ deb と同名の .sha256 ファイルを同じディレクトリに保存し、�
 チェックサムの検証が失敗した場合はインストールを中止してください。
 
 ```sh
-sha256sum -c cvedeck_0.2.0-1+ja1_amd64.deb.sha256 &&
+sha256sum -c cvedeck_0.2.0-1+ja2_amd64.deb.sha256 &&
 sudo apt update &&
-sudo apt install ./cvedeck_0.2.0-1+ja1_amd64.deb
+sudo apt install ./cvedeck_0.2.0-1+ja2_amd64.deb
 ```
 
 アプリケーションメニューから CVEDeck を選ぶか、一般ユーザーで次を実行します。

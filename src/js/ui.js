@@ -96,8 +96,8 @@ export function shelf(s, { seeAll } = {}) {
   </section>`;
 }
 
-/** Wire horizontal rows: arrow buttons + edge visibility + optional auto-advance. */
-export function wireRows(root, { auto = false } = {}) {
+/** Wire horizontal rows: arrow buttons + edge visibility. */
+export function wireRows(root) {
   for (const wrap of $$(".row-wrap", root)) {
     const row = $(".row", wrap);
     const l = $(".edge.l", wrap), r = $(".edge.r", wrap);
@@ -105,22 +105,11 @@ export function wireRows(root, { auto = false } = {}) {
       l.classList.toggle("show", row.scrollLeft > 8);
       r.classList.toggle("show", row.scrollLeft + row.clientWidth < row.scrollWidth - 8);
     };
-    const page = (d) => row.scrollBy({ left: d * (row.clientWidth - 120), behavior: "smooth" });
+    const page = (d) => row.scrollBy({ left: d * (row.clientWidth - 120) });
     l.onclick = () => page(-1);
     r.onclick = () => page(1);
     row.addEventListener("scroll", upd, { passive: true });
     requestAnimationFrame(upd);
-    if (auto) {
-      let hover = false;
-      wrap.addEventListener("mouseenter", () => (hover = true));
-      wrap.addEventListener("mouseleave", () => (hover = false));
-      const t = setInterval(() => {
-        if (!document.body.contains(row)) return clearInterval(t);
-        if (hover || document.hidden) return;
-        if (row.scrollLeft + row.clientWidth >= row.scrollWidth - 8) row.scrollTo({ left: 0, behavior: "smooth" });
-        else row.scrollBy({ left: 206, behavior: "smooth" });
-      }, 3800);
-    }
   }
 }
 

@@ -290,13 +290,8 @@ p { margin: 0 0 10px; }
 .feature .nav-btn.next { right: 12px; }
 
 /* live ticker */
-.ticker {
-  position: relative; overflow: hidden; margin: -10px -24px 24px; padding: 10px 0;
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-}
-.ticker .track { display: flex; gap: 10px; width: max-content; animation: marquee 140s linear infinite; }
-.ticker:hover .track { animation-play-state: paused; }
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ticker { overflow-x: auto; margin: -10px 0 24px; padding: 10px 0; }
+.ticker .track { display: flex; gap: 10px; width: max-content; }
 .tick {
   display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 8px; border-radius: 999px;
   background: var(--raised); border: 1px solid var(--line); white-space: nowrap; cursor: pointer;
@@ -326,7 +321,7 @@ p { margin: 0 0 10px; }
 .row {
   display: grid; grid-auto-flow: column; grid-auto-columns: 192px; gap: 14px;
   overflow-x: auto; overflow-y: hidden; padding: 4px 24px 12px; scroll-snap-type: x mandatory; scroll-padding: 24px;
-  scrollbar-width: none; scroll-behavior: smooth;
+  scrollbar-width: none;
 }
 .row::-webkit-scrollbar { display: none; }
 .row > * { scroll-snap-align: start; }
@@ -666,7 +661,7 @@ select.chipf option { background: var(--popover); color: var(--text); }
 .bar .prog { width: 100%; display: flex; align-items: center; gap: 10px; font: 500 11px var(--mono); color: var(--text-3); }
 .bar .prog .tr { flex: 1; height: 4px; border-radius: 4px; background: var(--hover-2); overflow: hidden; position: relative; }
 .bar .prog .tr i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--text); border-radius: 4px; transition: width .3s; }
-.bar .prog .tr.ind i { width: 30% !important; animation: indet 1.3s ease-in-out infinite; }
+.bar .prog .tr.ind i { width: 100% !important; background: repeating-linear-gradient(120deg, var(--text-3) 0 4px, transparent 4px 8px); }
 @keyframes indet { from { left: -30%; } to { left: 100%; } }
 .bar .right { display: flex; justify-content: flex-end; gap: 18px; }
 .bar .right .stat b { font-size: 14px; }
@@ -790,3 +785,10 @@ textarea.input { height: auto; min-height: 220px; padding: 12px; font: 13px/1.6 
   text-wrap: balance;
 }
 :lang(ja).tile[data-cat] { min-height: 148px; }
+
+/* Keep the desktop UI static, including pseudo-elements and inline effects. */
+*, *::before, *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

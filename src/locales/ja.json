@@ -90,7 +90,7 @@
   "home.kev": "悪用確認済み",
   "home.public": "公開エクスプロイトあり",
   "home.categories": "カテゴリ",
-  "home.ticker": "最新の脆弱性（マウスを重ねると一時停止）",
+  "home.ticker": "最新の脆弱性（横スクロール）",
   "home.trending": "注目の脆弱性 · 悪用確率が高い",
   "home.resume": "前回の続き",
   "home.recent": "最近開いた項目",

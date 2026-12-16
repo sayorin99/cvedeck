@@ -28,7 +28,7 @@ Categories=Education;
 DESKTOP
 cat > "$stage/DEBIAN/control" <<CONTROL
 Package: cvedeck
-Version: $version-1+ja1
+Version: $version-1+ja2
 Architecture: amd64
 Section: education
 Priority: optional
@@ -39,6 +39,6 @@ Recommends: fonts-noto-cjk
 Description: CVEDeck desktop library with Japanese and English interfaces
 CONTROL
 chmod 755 "$stage"
-out="../dist/cvedeck_${version}-1+ja1_amd64.deb"
+out="../dist/cvedeck_${version}-1+ja2_amd64.deb"
 dpkg-deb --root-owner-group -Zxz --build "$stage" "$out"
 (cd ../dist && sha256sum "${out##*/}" > "${out##*/}.sha256")

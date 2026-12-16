@@ -67,7 +67,7 @@ export async function home({ view, isCurrent }) {
     </div>
 
     <div class="ticker" title="${t("home.ticker")}">
-      <div class="track">${[...data.ticker, ...data.ticker].map((c) => html`
+      <div class="track">${data.ticker.map((c) => html`
         <div class="tick" data-id="${c.id}"><span class="dot" style="background:${SEV_COLOR[c.severity] || "var(--text-3)"}"></span><b>${c.id}</b><span>${c.title}</span><span class="faint mono" style="font-size:11px">${ago(c.published)}</span></div>`)}
       </div>
     </div>
@@ -125,19 +125,12 @@ function carousel(root) {
   if (!root) return;
   const slides = $$(".slide", root);
   const dots = $$(".dots i", root);
-  let i = 0, timer, hover = false;
+  let i = 0;
   const show = (n) => {
     i = (n + slides.length) % slides.length;
     slides.forEach((s, k) => s.classList.toggle("on", k === i));
-    dots.forEach((d, k) => {
-      d.classList.remove("on");
-      if (k === i) { void d.offsetWidth; d.classList.add("on"); }
-    });
+    dots.forEach((d, k) => d.classList.toggle("on", k === i));
   };
-  const tick = () => { if (!document.body.contains(root)) return clearInterval(timer); if (!hover && !document.hidden) show(i + 1); };
-  timer = setInterval(tick, 7000);
-  root.addEventListener("mouseenter", () => (hover = true));
-  root.addEventListener("mouseleave", () => (hover = false));
   $(".prev", root).onclick = (e) => { e.stopPropagation(); show(i - 1); };
   $(".next", root).onclick = (e) => { e.stopPropagation(); show(i + 1); };
   dots.forEach((d) => (d.onclick = (e) => { e.stopPropagation(); show(Number(d.dataset.i)); }));
